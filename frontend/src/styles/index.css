@@ -26,8 +26,12 @@ header{
 .brand .t{ font-size:16px; font-weight:700; letter-spacing:.5px; }
 .brand .s{ font-size:10px; color:var(--sub); letter-spacing:1.2px; margin-top:2px; }
 nav{ display:flex; gap:0; flex-shrink:0; }
-nav a{ text-decoration:none; color:#3f4652; padding:5px 10px; border-radius:5px; font-size:12.5px; white-space:nowrap; }
-nav a.on{ background:#fff3e8; color:#d9741f; font-weight:600; }
+/* 修改⑩：导航改成真实 button，支持鼠标、键盘和焦点状态 */
+nav button{ appearance:none; border:0; background:transparent; text-decoration:none; color:#3f4652;
+  padding:7px 10px; border-radius:5px; font-size:12.5px; white-space:nowrap; cursor:pointer; font-family:inherit; }
+nav button:hover{ background:#fff8f2; color:#d9741f; }
+nav button:focus-visible{ outline:2px solid #f08c3a; outline-offset:2px; }
+nav button.on{ background:#fff3e8; color:#d9741f; font-weight:600; }
 .filters{ margin-left:auto; display:flex; align-items:center; gap:6px; flex-shrink:0; }
 .field{
   display:flex; align-items:center; gap:5px; height:28px; padding:0 9px; white-space:nowrap;
@@ -155,7 +159,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{ opacity:.55; cursor:point
 @media (max-width:1440px){
   .brand{ min-width:210px; }
   .brand .s{ display:none; }
-  nav a{ padding:5px 7px; font-size:11.5px; }
+  nav button{ padding:5px 7px; font-size:11.5px; }
   main{ grid-template-columns:1fr 280px; }
   .row1{ grid-template-columns:300px 1fr; }
 }
@@ -167,4 +171,26 @@ input[type="date"]::-webkit-calendar-picker-indicator{ opacity:.55; cursor:point
   aside{ grid-template-rows:220px 220px; }
   body{ overflow:auto; }
   .app-shell{ height:auto; min-height:100%; }
+}
+
+/* 修改⑪：新增导航子页面布局，沿用原看板的卡片和颜色体系 */
+.sub-page{ flex:1; min-height:0; overflow:auto; padding:14px 16px 18px; }
+.page-heading{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.page-heading h2{ font-size:18px; margin-bottom:4px; }
+.page-heading p,.page-heading>span{ color:var(--sub); font-size:11.5px; }
+.page-grid{ display:grid; gap:12px; min-height:0; }
+.page-grid.two-cols{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sub-page>.card{ min-height:260px; }
+.report-card{ min-height:300px; }
+.report-head{ display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.report-head span,.report-row small{ color:var(--sub); font-size:11px; }
+.report-list{ overflow:auto; }
+.report-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 8px; border-bottom:1px solid #eef0f3; }
+.report-row>div{ min-width:0; display:flex; flex-direction:column; gap:5px; }
+.report-row strong{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.report-row a{ color:var(--blue); white-space:nowrap; text-decoration:none; }
+.page-empty{ padding:48px 12px; text-align:center; color:#aeb5bf; }
+@media (max-width:1150px){
+  .page-grid.two-cols{ grid-template-columns:1fr; }
+  .page-heading{ align-items:flex-start; flex-direction:column; }
 }

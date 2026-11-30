@@ -1,6 +1,6 @@
 <template>
   <div class="card">
-    <div class="card-h"><h3>一致性预期指数</h3><span class="hint">{{ date || '--' }}</span></div>
+    <div class="card-h"><h3>一致性预期指数</h3><span class="hint">最近交易日：{{ date || '--' }}</span></div>
     <div class="gauge-wrap">
       <div ref="chart" class="chart"></div>
       <div class="gauge-legend">

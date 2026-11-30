@@ -47,7 +47,9 @@ function adaptOverview(d = {}) {
     coveredVarieties: d.coveredVarieties ?? d.variety_count,
     reports: d.reports ?? d.report_count,
     parseRate: d.parseRate ?? d.parse_rate,
-    index: d.index ?? d.consensus_index,
+    index: d.index ?? d.consensusIndex ?? d.consensus_index,
+    reports: d.reports ?? d.reportCount ?? d.report_count,
+    institutions: d.institutions ?? d.institutionCount ?? d.institution_count,
     delta: d.delta || {},
     range: d.range || {},
     totalReports: d.totalReports ?? d.total_reports,
@@ -56,13 +58,16 @@ function adaptOverview(d = {}) {
   }
 }
 function adaptViews(d = {}) {
+  // 修改⑮：兼容后端 /views 的 groups 结构和前端 Mock 的平铺结构
+  const source = d.groups || d
   const adapt = list => (list || []).map(v => ({
     org: v.org || v.institution,
+    title: v.title || '',
     reportId: v.reportId || v.report_id,
-    url: v.url || v.source_url || '#'
+    // 后端字段为 sourceUrl，旧契约可能使用 source_url/url
+    url: v.url || v.sourceUrl || v.source_url || '#'
   }))
-  // C 可能把"看平"叫 neutral，也可能叫 flat，两种都收
-  return { bull: adapt(d.bull), bear: adapt(d.bear), neutral: adapt(d.neutral || d.flat) }
+  return { bull: adapt(source.bull), bear: adapt(source.bear), neutral: adapt(source.neutral || source.flat) }
 }
 function adaptHistory(list = []) {
   return list.map(d => ({
@@ -155,5 +160,14 @@ export async function getRanking(params = {}) {
       mockData('ranking', () => adaptRanking(mock.buildRanking(params.variety, params.date))))
   }
   if (DATA_SOURCE === 'planb') return adaptRanking((await planB()).ranking)
-  return adaptRanking(unwrap(await http.get('/ranking', { params })))
+  // 修改⑯：后端 /ranking 通过 type 参数分别返回数组，前端需要并行取看多/看空两份数据
+  const [bullRes, bearRes] = await Promise.all([
+    http.get('/ranking', { params: { ...params, type: 'bull', limit: 10 } }),
+    http.get('/ranking', { params: { ...params, type: 'bear', limit: 10 } })
+  ])
+  const adaptList = body => (unwrap({ data: body.data })).map(v => ({
+    name: v.name || v.variety,
+    value: Number(v.value ?? v.consensusIndex ?? v.consensus_index)
+  }))
+  return { bull: adaptList(bullRes), bear: adaptList(bearRes) }
 }

@@ -23,7 +23,18 @@ def ranking(
     limit: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
-    trade_date = date_cls.fromisoformat(date) if date else _latest_date(db)
+    requested_date = date_cls.fromisoformat(date) if date else None
+    if requested_date:
+        # 修改⑭：排行榜同样按所选日期回退到最近已有交易日
+        row = (
+            db.query(DailySentiment.trade_date)
+            .filter(DailySentiment.trade_date <= requested_date)
+            .order_by(DailySentiment.trade_date.desc())
+            .first()
+        )
+        trade_date = row[0] if row else None
+    else:
+        trade_date = _latest_date(db)
     if not trade_date:
         return ok([])
 

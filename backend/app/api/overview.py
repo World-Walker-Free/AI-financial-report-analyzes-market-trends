@@ -27,7 +27,19 @@ def overview(
     date: str = Query(None),
     db: Session = Depends(get_db),
 ):
-    trade_date = date_cls.fromisoformat(date) if date else _latest_trade_date(db, variety)
+    requested_date = date_cls.fromisoformat(date) if date else None
+    if requested_date:
+        # 修改⑫：周末/节假日没有当日快照时，回退到该品种最近一个不晚于所选日期的交易日
+        row = (
+            db.query(DailySentiment.trade_date)
+            .filter(DailySentiment.variety_code == variety,
+                    DailySentiment.trade_date <= requested_date)
+            .order_by(DailySentiment.trade_date.desc())
+            .first()
+        )
+        trade_date = row[0] if row else None
+    else:
+        trade_date = _latest_trade_date(db, variety)
 
     snap = None
     price = None

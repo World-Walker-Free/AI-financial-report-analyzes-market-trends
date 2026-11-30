@@ -7,12 +7,16 @@
         <div class="s">FUTURES RESEARCH CONSENSUS DASHBOARD</div>
       </div>
     </div>
-    <nav>
-      <a class="on" href="javascript:;">市场概览</a>
-      <a href="javascript:;">机构观点</a>
-      <a href="javascript:;">品种排行</a>
-      <a href="javascript:;">研报库</a>
-      <a href="javascript:;">数据设置</a>
+    <!-- 修改①：导航由静态 a 标签改为按钮，点击后向 Dashboard 发送页面切换事件 -->
+    <nav aria-label="主导航">
+      <button
+        v-for="item in navItems"
+        :key="item.key"
+        type="button"
+        :class="{ on: activeNav === item.key }"
+        :aria-current="activeNav === item.key ? 'page' : null"
+        @click="$emit('navigate', item.key)"
+      >{{ item.label }}</button>
     </nav>
     <div class="filters">
       <div class="field">
@@ -22,14 +26,10 @@
         </select>
       </div>
       <div class="field">
-        <label>日期</label>
-        <input
-          type="date"
-          :value="date"
-          :min="range.min || range.start"
-          :max="range.end"
-          @change="emitChange('date', $event.target.value)"
-        >
+        <!-- 修改②：明确这里是用户选择的查询日期，不暗示它一定是交易数据日期 -->
+        <label>查询日期</label>
+        <input type="date" :value="date" :min="range.min || range.start"
+          :max="range.end" @change="emitChange('date', $event.target.value)">
       </div>
       <div class="field">
         <label>机构</label>
@@ -58,7 +58,19 @@ export default {
     range: { type: Object, default: () => ({ start: '--', end: '--' }) },
     institution: { type: String, default: 'all' },
     updatedAt: { type: String, default: '--' },
-    loading: { type: Boolean, default: false }
+    loading: { type: Boolean, default: false },
+    // 修改③：当前导航项由父组件统一管理，保证切换页面后高亮状态同步
+    activeNav: { type: String, default: 'overview' }
+  },
+  data() {
+    return {
+      navItems: [
+        { key: 'overview', label: '市场概览' },
+        { key: 'institutions', label: '机构观点' },
+        { key: 'ranking', label: '品种排行' },
+        { key: 'reports', label: '研报库' },
+      ]
+    }
   },
   methods: {
     emitChange(key, value) {

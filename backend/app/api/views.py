@@ -30,7 +30,19 @@ def views(
     date: str = Query(None),
     db: Session = Depends(get_db),
 ):
-    trade_date = date_cls.fromisoformat(date) if date else _latest_date(db, variety)
+    requested_date = date_cls.fromisoformat(date) if date else None
+    if requested_date:
+        # 修改⑬：机构观点与概览使用相同的最近交易日规则，避免两块数据日期不一致
+        row = (
+            db.query(DailySentiment.trade_date)
+            .filter(DailySentiment.variety_code == variety,
+                    DailySentiment.trade_date <= requested_date)
+            .order_by(DailySentiment.trade_date.desc())
+            .first()
+        )
+        trade_date = row[0] if row else None
+    else:
+        trade_date = _latest_date(db, variety)
     if not trade_date:
         return ok({"date": None, "variety": variety, "total": 0,
                    "groups": {"bull": [], "bear": [], "flat": []}})
