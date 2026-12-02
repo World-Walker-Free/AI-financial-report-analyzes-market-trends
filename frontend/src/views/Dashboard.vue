@@ -50,7 +50,7 @@
     <section v-else-if="activeNav === 'ranking'" class="sub-page">
       <div class="page-heading">
         <div><h2>品种排行</h2><p>按一致性预期指数展示看多和看空品种</p></div>
-        <span>数据日期：{{ overview.date || '--' }}</span>
+        <span>数据日期：{{ ranking.date || '--' }}</span>
       </div>
       <div class="page-grid two-cols">
         <RankingPanel type="bull" :list="ranking.bull" :loading="loading" />
@@ -58,27 +58,71 @@
       </div>
     </section>
 
-    <!-- 修改⑦：当前接口契约没有研报分页列表接口，因此先展示当前筛选结果中的研报溯源入口；
-         不伪造研报标题、作者或总量。接入列表 API 后可在此替换为分页表格。 -->
-    <section v-else-if="activeNav === 'reports'" class="sub-page">
-      <div class="page-heading">
-        <div><h2>研报库</h2><p>当前品种与日期下，已解析观点对应的原文入口</p></div>
-        <span>查询日期：{{ date }}</span>
-      </div>
-      <div class="card report-card">
-        <div class="report-head"><strong>研报溯源</strong><span>当前筛选结果 {{ reportItems.length }} 条观点记录</span></div>
-        <div v-if="reportItems.length" class="report-list">
-          <div v-for="(item, index) in reportItems" :key="item.reportId + '-' + index" class="report-row">
-            <div><strong>{{ item.title || item.org }}</strong><small>{{ item.org }} · {{ item.directionLabel }} · {{ item.reportId }}</small></div>
-            <a :href="item.url" target="_blank" rel="noopener">查看原文</a>
-          </div>
-        </div>
-        <div v-else class="page-empty">当前筛选条件下暂无可展示的研报记录</div>
-      </div>
-    </section>
-
-    <StatusBar :overview="overview" />
+    
+<!-- 研报库：展示当前筛选条件下已解析观点对应的研报溯源信息 -->
+<section v-else-if="activeNav === 'reports'" class="sub-page">
+  <div class="page-heading">
+    <div>
+      <h2>研报库</h2>
+      <p>当前品种与日期下，已解析观点对应的原文入口</p>
+    </div>
+    <span>查询日期：{{ date || '--' }}</span>
   </div>
+
+  <div class="card report-card">
+    <div class="report-head">
+      <strong>研报溯源</strong>
+      <span>当前筛选结果 {{ reportItems.length }} 条观点记录</span>
+    </div>
+
+    <div v-if="reportItems.length" class="report-list">
+      <div
+        v-for="(item, index) in reportItems"
+        :key="item.reportId + '-' + index"
+        class="report-row"
+      >
+        <div class="report-info">
+          <strong>{{ item.title || item.org || '未命名研报' }}</strong>
+          <small>
+            {{ item.org || '未知机构' }}
+            · {{ item.directionLabel }}
+            · 报告编号：{{ item.reportId || '--' }}
+          </small>
+        </div>
+
+        <a
+          v-if="isNavigableUrl(item.url)"
+          :href="item.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          查看原文
+        </a>
+
+        <span
+          v-else
+          class="report-unavailable"
+          :title="item.url || '后端未提供原文链接'"
+        >
+          暂无可访问链接
+        </span>
+      </div>
+    </div>
+
+    <div v-else class="page-empty">
+      当前筛选条件下暂无可展示的研报记录
+    </div>
+  </div>
+</section>
+
+<StatusBar
+  :overview="overview"
+  :variety="variety"
+  :date="date"
+  :history="history"
+/>
+</div>
+
 </template>
 
 <script>
@@ -100,30 +144,47 @@ export default {
       activeNav: 'overview', // 修改⑨：导航状态放在父页面，筛选和数据状态跨页面共享
       loading: false, error: '', toast: '', toastTimer: null,
       refreshSeq: 0, requestSeq: 0,
-      variety: 'RB2405', date: '2024-03-29', institution: 'all',
-      range: { start: '2024-03-01', end: '2024-03-29', min: '2024-03-18' },
+      variety: '',date: '',institution: 'all',range: {},
       updatedAt: '--', varieties: [], overview: {},
       views: { bull: [], bear: [], neutral: [] }, history: [],
       ranking: { bull: [], bear: [] }
     }
   },
   computed: {
-    // 从当前观点数据生成溯源列表；没有列表 API 的情况下只呈现已取得的记录
-    reportItems() {
-      const groups = [
-        { key: 'bull', label: '看多', items: this.views.bull || [] },
-        { key: 'bear', label: '看空', items: this.views.bear || [] },
-        { key: 'neutral', label: '看平', items: this.views.neutral || [] }
-      ]
-      return groups.flatMap(group => group.items.map(item => ({
-        ...item, directionLabel: group.label,
-        title: item.title || item.org, url: item.url || item.sourceUrl || '#'
-      })))
-    }
-  },
+  reportItems() {
+    const groups = this.views || {}
+
+    const allViews = [
+      ...(groups.bull || []),
+      ...(groups.bear || []),
+      ...(groups.neutral || groups.flat || [])
+    ]
+
+    return allViews.map(item => ({
+      reportId: item.reportId || '',
+      title: item.title || '',
+      org: item.institution || item.org || '',
+      directionLabel:
+        item.direction === 'BULL'
+          ? '看多'
+          : item.direction === 'BEAR'
+            ? '看空'
+            : '中性',
+      url: item.sourceUrl || item.url || ''
+    }))
+  }
+},
   mounted() { this.loadAll(true) },
   beforeDestroy() { if (this.toastTimer) clearTimeout(this.toastTimer) },
   methods: {
+     isNavigableUrl(url) {
+      if (!url || typeof url !== 'string') {
+      return false
+      }
+
+     // 允许完整 HTTP/HTTPS 地址和网站根路径
+      return /^https?:\/\//i.test(url) || url.startsWith('/')
+    },
     onFilter({ key, value }) {
       this[key] = value
       this.loadAll(true)
@@ -133,35 +194,166 @@ export default {
       if (this.toastTimer) clearTimeout(this.toastTimer)
       this.toastTimer = setTimeout(() => { this.toast = '' }, 1800)
     },
-    async loadAll(silent = false) {
-      const seq = ++this.requestSeq
-      this.loading = true
-      this.error = ''
-      const params = { variety: this.variety, date: this.date, start: this.range.start,
-        end: this.date, institution: this.institution }
-      const tasks = [
-        { label: '/varieties', run: () => getVarieties(), apply: v => { this.varieties = v || [] } },
-        { label: '/overview', run: () => getOverview(params), apply: v => { this.overview = v || {} } },
-        { label: '/views', run: () => getViews(params), apply: v => { this.views = v || { bull: [], bear: [], neutral: [] } } },
-        { label: '/history', run: () => getHistory(params), apply: v => { this.history = v || [] } },
-        { label: '/ranking', run: () => getRanking(params), apply: v => { this.ranking = v || { bull: [], bear: [] } } }
-      ]
-      const settled = await Promise.allSettled(tasks.map(t => t.run()))
-      if (seq !== this.requestSeq) return
-      const failed = []
-      settled.forEach((r, i) => {
-        if (r.status === 'fulfilled') tasks[i].apply(r.value)
-        else failed.push(tasks[i].label)
-      })
-      if (failed.length) {
-        this.error = `${failed.join('、')} 未返回；其余数据已更新，未返回的区块保留上一次数据`
-      } else {
-        this.refreshSeq++
-        this.updatedAt = new Date().toLocaleTimeString('zh-CN', { hour12: false })
-        if (!silent) this.showToast(`数据已刷新 · ${this.updatedAt} · 第 ${this.refreshSeq} 次`)
+ async loadAll(silent = false) {
+  const seq = ++this.requestSeq
+
+  this.loading = true
+  this.error = ''
+
+  try {
+    // 第一步：先获取后端实际支持的品种
+    const varieties = await getVarieties()
+
+    if (seq !== this.requestSeq) return
+
+    this.varieties = varieties || []
+
+    if (!this.varieties.length) {
+      throw new Error('后端没有返回可用的品种列表')
+    }
+
+    // 当前品种不存在时，自动选择第一个有效品种
+    if (!this.varieties.some(v => v.code === this.variety)) {
+      this.variety = this.varieties[0].code
+    }
+
+    // 第二步：请求市场概览
+    // 首次加载 date 为空，让后端选择最新数据日期
+    const requestedDate = this.date || undefined
+
+    const overviewParams = {
+      variety: this.variety
+    }
+
+    if (requestedDate) {
+      overviewParams.date = requestedDate
+    }
+
+    const overview = await getOverview(overviewParams)
+
+    if (seq !== this.requestSeq) return
+
+    this.overview = overview || {}
+
+    // 用户选择日期与实际数据日期分开保存
+    const actualDate = this.overview.date || requestedDate || ''
+
+    // 首次加载时，把实际最新日期填入日期选择器
+    if (!requestedDate && actualDate) {
+      this.date = actualDate
+    }
+
+    // 使用后端快照更新时间
+    this.updatedAt = this.overview.updatedAt || '--'
+
+    // 第三步：请求其他数据
+    // 观点和排行榜传用户查询日期，让后端统一执行日期回退
+    const queryDate = requestedDate || actualDate || undefined
+
+    const viewParams = {
+      variety: this.variety
+    }
+
+    if (queryDate) {
+      viewParams.date = queryDate
+    }
+
+    // 历史数据以实际数据日期为结束日期
+    const historyParams = {
+      variety: this.variety
+    }
+
+    if (actualDate) {
+      historyParams.end = actualDate
+    }
+
+    const rankingParams = {
+      variety: this.variety,
+      date: queryDate,
+      limit: 10
+    }
+
+    const tasks = [
+      {
+        label: '/ranking',
+  run: () => getRanking(rankingParams),
+  apply: v => {
+    console.log('排行榜接口返回：', v)
+    console.log('看多排行：', v && v.bull)
+    console.log('看空排行：', v && v.bear)
+
+    this.ranking = v || {
+      date: null,
+      bull: [],
+      bear: []
+          }
+        }
+      },
+      {
+        label: '/history',
+        run: () => getHistory(historyParams),
+        apply: v => {
+          this.history = v || []
+        }
+      },
+      {
+        label: '/ranking',
+        run: () => getRanking(rankingParams),
+        apply: v => {
+          this.ranking = v || {
+            date: null,
+            bull: [],
+            bear: []
+          }
+        }
       }
+    ]
+
+    const settled = await Promise.allSettled(
+      tasks.map(t => t.run())
+    )
+
+    if (seq !== this.requestSeq) return
+
+    const failed = []
+
+    settled.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        tasks[index].apply(result.value)
+      } else {
+        failed.push(tasks[index].label)
+        console.error(
+          tasks[index].label,
+          result.reason
+        )
+      }
+    })
+
+    if (failed.length) {
+      this.error =
+        `${failed.join('、')} 未返回；其余数据已更新，请检查接口`
+    } else {
+      this.refreshSeq++
+
+      if (!silent) {
+        this.showToast(
+          `数据已刷新 · ${this.updatedAt} · 第 ${this.refreshSeq} 次`
+        )
+      }
+    }
+
+  } catch (err) {
+    if (seq === this.requestSeq) {
+      this.error = err.message || '数据加载失败'
+      console.error(err)
+    }
+
+  } finally {
+    if (seq === this.requestSeq) {
       this.loading = false
     }
   }
+}
+}
 }
 </script>

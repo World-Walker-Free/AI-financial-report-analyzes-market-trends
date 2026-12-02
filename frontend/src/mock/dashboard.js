@@ -89,11 +89,9 @@ export function buildOverview(variety, date) {
     reports: hit.reports,
     parseRate: 98.7,
     index: hit.index,
-    delta: prev ? {
-      bull: hit.bull - prev.bull,
-      bear: hit.bear - prev.bear,
-      flat: hit.flat - prev.flat
-    } : { bull: null, bear: null, flat: null },
+    delta: prev
+   ? Math.round((hit.index - prev.index) * 10) / 10
+   : null,
     range: { start: dateRange.start, end: hit.date },
     totalReports: 3847,
     totalInstitutions: 86,

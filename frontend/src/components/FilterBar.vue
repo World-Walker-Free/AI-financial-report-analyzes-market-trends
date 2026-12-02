@@ -28,13 +28,15 @@
       <div class="field">
         <!-- 修改②：明确这里是用户选择的查询日期，不暗示它一定是交易数据日期 -->
         <label>查询日期</label>
-        <input type="date" :value="date" :min="range.min || range.start"
-          :max="range.end" @change="emitChange('date', $event.target.value)">
+        <input
+        type="date"
+        :value="date"
+        @change="emitChange('date', $event.target.value)">
       </div>
       <div class="field">
-        <label>机构</label>
+        <label>观点方向</label>
         <select :value="institution" @change="emitChange('institution', $event.target.value)">
-          <option value="all">全部机构</option>
+          <option value="all">全部方向</option>
           <option value="bull">仅看多</option>
           <option value="bear">仅看空</option>
           <option value="flat">仅看平</option>
@@ -74,8 +76,10 @@ export default {
   },
   methods: {
     emitChange(key, value) {
-      if (value) this.$emit('change', { key, value })
-    }
+    if (value || key === 'date') {
+    this.$emit('change', { key, value })
+   }
+ }
   }
 }
 </script>

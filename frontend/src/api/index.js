@@ -23,15 +23,24 @@ const FAIL_LIST = (process.env.VUE_APP_FAIL_ONE || '')
 // 仅 mock 生效，真实接口 / planb 不受影响；设 0 可关掉。
 const MOCK_DELAY = Math.max(0, Number(process.env.VUE_APP_MOCK_DELAY ?? 400) || 0)
 
-const http = axios.create({ baseURL: '/api', timeout: 8000 })
+const http = axios.create({ baseURL: '/api/v1', timeout: 8000 })
 
-// C 统一返回 { code, msg, data }；非 0 直接抛给 App.vue 显示失败提示
-function unwrap(res) {
-  const body = res.data
-  if (body && body.code !== undefined && body.code !== 0) {
-    throw new Error(body.msg || '接口返回异常')
+// 检查后端业务响应，code 必须等于 0
+function unwrapBody(res) {
+  const body = res && res.data
+
+  if (!body || body.code !== 0) {
+    throw new Error(
+      (body && (body.msg || body.detail)) || '接口返回异常'
+    )
   }
-  return body && body.data !== undefined ? body.data : body
+
+  return body
+}
+
+// 提取统一响应中的 data
+function unwrap(res) {
+  return unwrapBody(res).data
 }
 
 // ---------- 字段适配层：后端字段名 → 页面视图模型 ----------
@@ -41,35 +50,85 @@ function adaptVarieties(list = []) {
 }
 function adaptOverview(d = {}) {
   return {
-    date: d.date,
-    bull: d.bull, bear: d.bear, flat: d.flat,
-    institutions: d.institutions ?? d.institution_count,
-    coveredVarieties: d.coveredVarieties ?? d.variety_count,
-    reports: d.reports ?? d.report_count,
-    parseRate: d.parseRate ?? d.parse_rate,
-    index: d.index ?? d.consensus_index,
-    delta: d.delta || {},
-    range: d.range || {},
-    totalReports: d.totalReports ?? d.total_reports,
-    totalInstitutions: d.totalInstitutions ?? d.total_institutions,
-    totalVarieties: d.totalVarieties ?? d.total_varieties
+    variety: d.variety || '',
+    date: d.date || null,
+    requestedDate: d.requestedDate || null,
+
+    bull: d.bull ?? 0,
+    bear: d.bear ?? 0,
+    flat: d.flat ?? 0,
+
+    institutions: d.institutionCount ?? d.institutions ?? d.total ?? null,
+    reports: d.reportCount ?? d.reports ?? null,
+
+    parseRate: d.parseRate ?? null,
+    index: d.consensusIndex ?? d.index ?? null,
+
+    // 后端 delta 是数字，不是对象
+    delta: typeof d.delta === 'number' ? d.delta : null,
+
+    closePrice: d.closePrice ?? null,
+    changePct: d.changePct ?? null,
+
+    updatedAt: d.updatedAt ?? null
   }
 }
 function adaptViews(d = {}) {
+  // 兼容后端 groups 嵌套结构和原来的 Mock 结构
+  const groups = d.groups || d
+
   const adapt = list => (list || []).map(v => ({
-    org: v.org || v.institution,
-    reportId: v.reportId || v.report_id,
-    url: v.url || v.source_url || '#'
+    ...v,
+
+    org: v.institution || v.org || '',
+    reportId: v.reportId || v.report_id || '',
+
+    title: v.title || '',
+    direction: v.direction || '',
+    confidence: v.confidence ?? null,
+    horizon: v.horizon || '',
+    reason: v.reason || '',
+    evidence: v.evidence || '',
+
+    url: v.sourceUrl || v.url || v.source_url || ''
   }))
-  // C 可能把"看平"叫 neutral，也可能叫 flat，两种都收
-  return { bull: adapt(d.bull), bear: adapt(d.bear), neutral: adapt(d.neutral || d.flat) }
+
+  return {
+    date: d.date || null,
+    requestedDate: d.requestedDate || null,
+    variety: d.variety || '',
+    total: d.total ?? null,
+
+    bull: adapt(groups.bull),
+    bear: adapt(groups.bear),
+    neutral: adapt(groups.flat || groups.neutral)
+  }
 }
-function adaptHistory(list = []) {
-  return list.map(d => ({
-    date: d.date,
-    bull: d.bull, bear: d.bear, flat: d.flat,
-    reports: d.reports ?? d.report_count,
-    index: d.index ?? d.consensus_index
+function adaptHistory(data = {}) {
+  // 兼容 Mock 原来的对象数组结构
+  if (Array.isArray(data)) {
+    return data.map(d => ({
+      date: d.date,
+      bull: d.bull ?? 0,
+      bear: d.bear ?? 0,
+      flat: d.flat ?? 0,
+      reports: d.reports ?? d.report_count ?? null,
+      price: d.price ?? null,
+      index: d.index ?? d.consensusIndex ?? null
+    }))
+  }
+
+  // 后端真实接口：并行数组转为对象数组
+  const dates = data.dates || []
+
+  return dates.map((date, i) => ({
+    date,
+    bull: data.bull?.[i] ?? 0,
+    bear: data.bear?.[i] ?? 0,
+    flat: data.flat?.[i] ?? 0,
+    reports: data.reports?.[i] ?? null,
+    price: data.price?.[i] ?? null,
+    index: data.index?.[i] ?? null
   }))
 }
 function adaptRanking(d = {}) {
@@ -79,7 +138,12 @@ function adaptRanking(d = {}) {
   }))
   return { bull: pick('bull'), bear: pick('bear') }
 }
-
+function adaptRankingList(list = []) {
+  return list.map(v => ({
+    name: v.name || v.variety,
+    value: Number(v.consensusIndex ?? v.consensus_index)
+  }))
+}
 // ---------- Plan B：B 用 Python 导出的静态 JSON ----------
 let planBCache = null
 async function planB() {
@@ -150,10 +214,53 @@ export async function getHistory(params = {}) {
 }
 
 export async function getRanking(params = {}) {
+  // Mock 模式
   if (DATA_SOURCE === 'mock') {
     return simulate('/ranking', () =>
-      mockData('ranking', () => adaptRanking(mock.buildRanking(params.variety, params.date))))
+      mockData(
+        'ranking',
+        () => adaptRanking(mock.buildRanking(params.variety, params.date))
+      )
+    )
   }
-  if (DATA_SOURCE === 'planb') return adaptRanking((await planB()).ranking)
-  return adaptRanking(unwrap(await http.get('/ranking', { params })))
+
+  // Plan B 模式
+  if (DATA_SOURCE === 'planb') {
+    return adaptRanking((await planB()).ranking)
+  }
+
+  // 真实 API：分别请求看多和看空
+  const [bullRes, bearRes] = await Promise.all([
+    http.get('/ranking', {
+      params: {
+        date: params.date,
+        type: 'bull',
+        limit: params.limit || 10
+      }
+    }),
+    http.get('/ranking', {
+      params: {
+        date: params.date,
+        type: 'bear',
+        limit: params.limit || 10
+      }
+    })
+  ])
+
+  // 必须先检查完整响应，不能直接 unwrap
+  const bullBody = unwrapBody(bullRes)
+  const bearBody = unwrapBody(bearRes)
+
+  return {
+    date: bullBody.date || bearBody.date || null,
+
+    requestedDate:
+      bullBody.requestedDate ||
+      bearBody.requestedDate ||
+      params.date ||
+      null,
+
+    bull: adaptRankingList(bullBody.data || []),
+    bear: adaptRankingList(bearBody.data || [])
+  }
 }
