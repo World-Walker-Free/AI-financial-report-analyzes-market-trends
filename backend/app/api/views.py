@@ -1,4 +1,8 @@
-"""当日机构观点明细（看多/看空/看平三栏）。"""
+"""当日机构观点明细（看多/看空/看平三栏）。
+
+日期规则与 overview 完全一致：非交易日回退到最近一个有快照的交易日，
+返回的 date 是实际交易日。
+"""
 from datetime import date as date_cls
 
 from fastapi import APIRouter, Depends, Query
@@ -6,22 +10,14 @@ from sqlalchemy.orm import Session
 
 from ..config import CONFIDENCE_THRESHOLD
 from ..database import get_db
-from ..models import DailySentiment, Institution, Opinion, Report
+from ..models import Institution, Opinion, Report
+from ..repositories import sentiment_repository
 from ..schemas.response import ok
 
 router = APIRouter(tags=["views"])
 
 VALID = ("BULL", "BEAR", "NEUTRAL")
-
-
-def _latest_date(db: Session, variety: str):
-    row = (
-        db.query(DailySentiment.trade_date)
-        .filter(DailySentiment.variety_code == variety)
-        .order_by(DailySentiment.trade_date.desc())
-        .first()
-    )
-    return row[0] if row else None
+EMPTY = {"date": None, "variety": "", "total": 0, "groups": {"bull": [], "bear": [], "flat": []}}
 
 
 @router.get("/views")
@@ -30,10 +26,15 @@ def views(
     date: str = Query(None),
     db: Session = Depends(get_db),
 ):
-    trade_date = date_cls.fromisoformat(date) if date else _latest_date(db, variety)
+    requested = date_cls.fromisoformat(date) if date else None
+
+    # 与 overview 同一套回退规则，保证两个接口落在同一天
+    trade_date = sentiment_repository.latest_date_on_or_before(db, variety, requested)
     if not trade_date:
-        return ok({"date": None, "variety": variety, "total": 0,
-                   "groups": {"bull": [], "bear": [], "flat": []}})
+        data = dict(EMPTY)
+        data["variety"] = variety
+        data["requestedDate"] = requested.isoformat() if requested else None
+        return ok(data)
 
     rows = (
         db.query(Opinion, Report, Institution)
@@ -71,4 +72,10 @@ def views(
         })
 
     total = sum(len(v) for v in groups.values())
-    return ok({"date": trade_date.isoformat(), "variety": variety, "total": total, "groups": groups})
+    return ok({
+        "date": trade_date.isoformat(),
+        "requestedDate": requested.isoformat() if requested else None,
+        "variety": variety,
+        "total": total,
+        "groups": groups,
+    })

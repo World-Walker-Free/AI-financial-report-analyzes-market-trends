@@ -2,7 +2,7 @@
 import os
 
 # 本地开发默认 SQLite（零配置）；上线改成 MySQL，例如：
-# mysql+pymysql://nailong:woshinailong@192.9.169.184:3306/project_8?charset=utf8mb4
+# mysql+pymysql://nailong:woshinailong@10.5.106.226:3306/project_8?charset=utf8mb4
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
 
 # 前端联调地址

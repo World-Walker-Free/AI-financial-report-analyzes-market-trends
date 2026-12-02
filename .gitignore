@@ -9,3 +9,16 @@ data/parsed/
 data/cache/
 logs/
 *.sqlite
+*.db
+backend/app.db
+.tmp_norm/
+
+# Data pipeline files
+venv/
+data/cleaned/
+data/normalized/
+data/review/
+data/rejected/
+test_samples/
+delivery/
+*.bak
