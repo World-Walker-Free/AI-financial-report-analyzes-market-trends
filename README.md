@@ -81,7 +81,7 @@ cd backend && python -m pytest -q
 ## 原文溯源
 
 `t_report.file_path` 存的是标准化 JSON 文件名（如 `xxx__html.json`），原始 HTML/PDF 位于 `REPORT_DATA_ROOT/YYYYMMDD/`。
-接口 `/api/v1/reports/{id}/source` 会按文件名找出对应原文并以内联方式返回；前端「研报库 → 查看原文」直接使用该地址。
+接口 `/api/v1/reports/{id}/source` 会按文件名找出对应原文并以内联方式返回；前端「研报库 → 查看原文」直接使用该地址。本地运行修改.env 文件的 REPORT_DATA_ROOT
 
 ## 联调修改
 
