@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <div class="card-h"><h3>{{ isBull ? '看多排行 TOP10' : '看空排行 TOP10' }}</h3><span class="hint">按一致性指数</span></div>
-    <div ref="chart" class="chart"></div>
+    <div ref="chart" class="chart ranking-chart"></div>
     <div v-if="!list.length" class="empty-mask">--</div>
     <div v-if="loading" class="loading-mask">加载中…</div>
   </div>
@@ -20,7 +20,22 @@ export default {
   data() { return { holder: null } },
   computed: { isBull() { return this.type === 'bull' } },
   watch: { list: 'render' },
-  mounted() { this.holder = createChart(this.$refs.chart); this.render() },
+  mounted() {
+  this.$nextTick(() => {
+    const el = this.$refs.chart
+
+    if (!el || el.clientWidth === 0 || el.clientHeight === 0) {
+      console.warn('排行榜图表容器尺寸异常：', {
+        width: el && el.clientWidth,
+        height: el && el.clientHeight
+      })
+      return
+    }
+
+    this.holder = createChart(el)
+    this.render()
+   })
+  },
   beforeDestroy() { if (this.holder) this.holder.destroy() },
   methods: {
     render() {
@@ -65,3 +80,10 @@ export default {
   }
 }
 </script>
+<style scoped>
+.ranking-chart {
+  width: 100%;
+  height: 260px;
+  min-height: 260px;
+}
+</style>

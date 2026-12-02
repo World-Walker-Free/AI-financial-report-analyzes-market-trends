@@ -15,7 +15,10 @@
         <div class="view-list">
           <div v-for="(item, i) in col.list" :key="item.reportId + i" class="view-item">
             <span class="nm" :title="item.org">{{ item.org }}</span>
-            <a class="lk" :href="item.url" target="_blank" rel="noopener">查看原文</a>
+           <a v-if="isNavigableUrl(item.url)" class="lk" :href="item.url" target="_blank" rel="noopener">
+          查看原文
+           </a>
+            <span v-else class="lk" :title="item.url">{{ item.url ? '原文路径' : '暂无原文' }}</span>
           </div>
           <div v-if="!col.list.length" class="view-item" style="color:#aeb5bf">--</div>
         </div>
@@ -49,6 +52,10 @@ export default {
   methods: {
     num,
     ratio(n) { return this.total ? (n / this.total * 100).toFixed(0) + '%' : '--' },
+    isNavigableUrl(url) {
+   return /^https?:\/\//i.test(url || '') ||
+    (url || '').startsWith('/')
+    },
     isDim(key) {
       if (this.institution === 'all') return false
       const map = { bull: 'bull', bear: 'bear', flat: 'neutral' }

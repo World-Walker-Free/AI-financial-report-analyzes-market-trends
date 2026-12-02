@@ -17,8 +17,7 @@
 
 <script>
 import { createChart } from '@/utils/echarts'
-import { shortDate, consensusIndex, isEmpty } from '@/utils/format'
-
+import { shortDate } from '@/utils/format'
 export default {
   name: 'TrendChart',
   props: {
@@ -33,7 +32,7 @@ export default {
     render() {
       if (!this.holder) return
       const rows = this.history || []
-      const indexOf = r => isEmpty(r.index) ? consensusIndex(r.bull, r.bear, r.flat) : r.index
+      const indexOf = r => r.index
       // 左轴自适应：原型写死 12，真实数据超过 12 家时柱子会被裁掉
       const peak = rows.reduce((m, r) =>
         Math.max(m, Number(r.bull) || 0, Number(r.bear) || 0, Number(r.flat) || 0), 0)
