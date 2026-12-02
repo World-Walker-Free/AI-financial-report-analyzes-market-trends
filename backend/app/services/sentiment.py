@@ -16,7 +16,6 @@ VALID_DIRECTIONS = ("BULL", "BEAR", "NEUTRAL")
 
 
 def compute_index(bull: int, bear: int, flat: int):
-    """纯函数，方便单测：4 多 / 6 空 / 4 平 -> -14.3。"""
     total = bull + bear + flat
     if total <= 0:
         return None

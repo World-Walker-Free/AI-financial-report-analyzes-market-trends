@@ -74,7 +74,6 @@ def extract_opinions(record: dict) -> list:
 
 
 def import_payload(db: Session, payload) -> dict:
-    """导入一个观点 JSON，返回统计。单条失败不中断。"""
     stats = {"reports": 0, "opinions": 0, "duplicates": 0, "failed": 0}
     errors = []
 

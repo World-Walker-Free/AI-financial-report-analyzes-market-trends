@@ -65,7 +65,6 @@ def build_prompt(
     title: str = "",
     variety_code: str = "ALL",
 ) -> str:
-    """组装完整 prompt；variety_code=ALL 表示全品种。"""
 
     template = _load_template()
     body = truncate_text(report_text)
