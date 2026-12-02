@@ -23,22 +23,12 @@
     <div class="kpi price">
       <div class="k">当日研报</div>
       <div class="v">{{ num(o.reports) }}<small>份</small></div>
-      <div class="d">
-        解析成功率
-        {{ isEmpty(o.parseRate) ? '--' : num(o.parseRate, 1) + '%' }}
-      </div>
     </div>
 
     <div class="kpi">
       <div class="k">一致性预期指数</div>
       <div class="v" :style="{ color: indexColor }">
         {{ signed(o.index, 1) }}
-      </div>
-      <div class="d">
-        较上一交易日
-        <span :class="deltaClass(o.delta)">
-          {{ signed(o.delta, 1) }}
-        </span>
       </div>
     </div>
   </section>
@@ -52,22 +42,15 @@ export default {
   props: { overview: { type: Object, default: () => ({}) } },
   computed: {
     o() { return this.overview || {} },
-    indexTone() {
-      if (isEmpty(this.o.index)) return '暂无数据'
-      return this.o.index > 0 ? '偏多' : this.o.index < 0 ? '偏空' : '中性'
-    },
     indexColor() {
       if (isEmpty(this.o.index)) return '#8b939e'
       return this.o.index > 0 ? '#d9741f' : this.o.index < 0 ? '#218a55' : '#6b7280'
     }
   },
   methods: {
-  num,
-  signed,
-  isEmpty,
-  deltaClass(v) {
-    return isEmpty(v) ? '' : (v > 0 ? 'up' : v < 0 ? 'down' : '')
+    num,
+    signed,
+    isEmpty
   }
-}
 }
 </script>

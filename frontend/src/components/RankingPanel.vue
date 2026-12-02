@@ -81,10 +81,3 @@ export default {
   }
 }
 </script>
-<style scoped>
-.ranking-chart {
-  width: 100%;
-  height: 260px;
-  min-height: 260px;
-}
-</style>

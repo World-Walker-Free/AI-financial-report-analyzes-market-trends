@@ -33,7 +33,7 @@ export default {
       if (!this.holder) return
       const rows = this.history || []
       const indexOf = r => r.index
-      // 左轴自适应：原型写死 12，真实数据超过 12 家时柱子会被裁掉
+      // 左轴按当前数据自适应
       const peak = rows.reduce((m, r) =>
         Math.max(m, Number(r.bull) || 0, Number(r.bear) || 0, Number(r.flat) || 0), 0)
       const yMax = Math.max(12, Math.ceil(peak / 3) * 3)

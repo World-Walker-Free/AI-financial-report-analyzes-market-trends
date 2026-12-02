@@ -15,8 +15,7 @@ export function signed(v, digits = 1) {
   return (n > 0 ? '+' : '') + n.toFixed(digits)
 }
 
-// 与 C 的口径保持一致：(看多 - 看空) / 覆盖机构数 × 100，保留 1 位小数
-// N=0 时返回 null（不做除法），前端渲染成 "--"
+// (看多 - 看空) / 覆盖机构数 × 100，保留 1 位小数；无样本时返回 null
 export function consensusIndex(bull, bear, flat) {
   const b = Number(bull || 0)
   const s = Number(bear || 0)

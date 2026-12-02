@@ -1,7 +1,6 @@
 import * as echarts from 'echarts'
 
-// 统一处理 init / resize / dispose，避免每个图表组件各写一遍
-// 原型里是 window.resize 直接 location.reload()，组件化后改成只重绘图表
+// 统一处理图表初始化、自适应与销毁
 export function createChart(el) {
   const chart = echarts.init(el)
   const resize = () => chart.resize()

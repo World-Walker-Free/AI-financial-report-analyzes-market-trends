@@ -1,26 +1,15 @@
 import axios from 'axios'
 import * as mock from '@/mock/dashboard'
 
-// ============================================================
-// 数据源开关：改 .env.local 的 VUE_APP_DATA_SOURCE，不用动代码
-//   'mock'  : D1~D2，读本地假数据，不等 C（默认）
-//   'api'   : D3 起，走 vue.config.js 代理到 C 的 FastAPI
-//   'planb' : 后端没做完的兜底，读 public/mock/dashboard.json
-// 想临时硬切，也可以直接改下面这行的默认值
-// ============================================================
+// 数据源：mock（本地假数据）/ api（FastAPI）/ planb（静态 JSON）
 export const DATA_SOURCE = process.env.VUE_APP_DATA_SOURCE || 'mock'
 
-// D2 验收用：VUE_APP_FORCE_EMPTY=1 时所有 Mock 返回空，专测「空数据不白屏」
-// D2 验收用：VUE_APP_FAIL_ONE=/views,/ranking 时指定接口抛错，专测「部分降级」
-// ⚠️ 两个开关验完都要关掉并重启，别带着它们进 D3 联调
+// 仅 mock 生效的验收开关
 const FORCE_EMPTY = process.env.VUE_APP_FORCE_EMPTY === '1'
 const FAIL_LIST = (process.env.VUE_APP_FAIL_ONE || '')
   .split(',').map(s => s.trim()).filter(Boolean)
 
-// Mock 是瞬时返回的：loading 会在同一次渲染批次里被设 true 又设 false，
-// 骨架屏与按钮「加载中…」根本来不及显示，点刷新就像死了一样。
-// 给 mock 模式加一点最小延迟（默认 400ms），让加载态真的可见。
-// 仅 mock 生效，真实接口 / planb 不受影响；设 0 可关掉。
+// mock 瞬时返回，留一点延迟让加载态可见；设 0 可关闭
 const MOCK_DELAY = Math.max(0, Number(process.env.VUE_APP_MOCK_DELAY ?? 400) || 0)
 
 const http = axios.create({ baseURL: '/api/v1', timeout: 8000 })
@@ -44,7 +33,6 @@ function unwrap(res) {
 }
 
 // ---------- 字段适配层：后端字段名 → 页面视图模型 ----------
-// 契约变了只改这里，组件一行都不用动。字段名在 D1 下午和 C 定死。
 function adaptVarieties(list = []) {
   return list.map(v => ({ code: v.code || v.variety_code, name: v.name || v.variety_name }))
 }
@@ -60,12 +48,7 @@ function adaptOverview(d = {}) {
 
     institutions: d.institutionCount ?? d.institutions ?? d.total ?? null,
     reports: d.reportCount ?? d.reports ?? null,
-
-    parseRate: d.parseRate ?? null,
     index: d.consensusIndex ?? d.index ?? null,
-
-    // 后端 delta 是数字，不是对象
-    delta: typeof d.delta === 'number' ? d.delta : null,
 
     closePrice: d.closePrice ?? null,
     changePct: d.changePct ?? null,
@@ -158,7 +141,7 @@ function clone(v) {
   return JSON.parse(JSON.stringify(v))
 }
 
-// ---------- D2 验收辅助：造空数据 / 造单接口失败 ----------
+// ---------- mock 验收辅助 ----------
 const EMPTY = {
   varieties: [],
   overview: {},
