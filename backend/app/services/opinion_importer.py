@@ -10,7 +10,7 @@
 2) 单条报告对象：{"institution":..., "opinions":[...]}
 3) 包一层：{"reports":[...]}
 
-观点字段见 docs/12_观点交付格式.md。
+观点字段见 docs/05_观点交付格式.md。
 """
 import hashlib
 from typing import Iterable

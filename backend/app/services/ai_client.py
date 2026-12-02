@@ -1,6 +1,6 @@
 """企业 AI 接口客户端：SSE 流式解析、超时、重试。
 
-接口契约（docs/AI 接口说明文档.md）：
+接口契约（docs/06_AI接口说明.md）：
 - POST {AI_BASE_URL}  body: {"content": "<prompt>"}
 - 响应为 SSE：data: {json}
 - JSON 字段：choices[0].delta.content / choices[0].finish_reason

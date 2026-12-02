@@ -18,7 +18,7 @@ CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1
 # 一致性预期指数只统计置信度 >= 该值的观点
 CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.6"))
 
-# 企业 AI 接口（SSE），详见 docs/AI 接口说明文档.md
+# 企业 AI 接口（SSE），详见 docs/06_AI接口说明.md
 AI_BASE_URL = os.getenv(
     "AI_BASE_URL",
     "https://swarm.wenhua.com.cn/aiservice/api/ShiXi/GetContent",

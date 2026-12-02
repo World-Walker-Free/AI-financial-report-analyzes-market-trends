@@ -11,7 +11,7 @@
     # 目录：导入目录下所有 *.json
     python -m scripts.import_opinions --input ../data/views
 
-观点 JSON 格式见 docs/12_观点交付格式.md。
+观点 JSON 格式见 docs/05_观点交付格式.md。
 """
 import argparse
 import json

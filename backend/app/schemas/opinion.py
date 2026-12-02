@@ -1,6 +1,6 @@
 """观点输出结构与校验规则。
 
-统一契约（docs/后端三人分工.md）：
+统一契约（docs/11_后端分工与契约.md）：
 - direction ∈ {BULL, BEAR, NEUTRAL, UNKNOWN}
 - horizon ∈ {intraday, short, medium}
 - confidence ∈ [0, 1]；低于 0.6 入库时标记待复核
