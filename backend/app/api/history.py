@@ -49,6 +49,7 @@ def history(
         "bull": [r.bull_count for r in rows],
         "bear": [r.bear_count for r in rows],
         "flat": [r.flat_count for r in rows],
+        "reports": [r.report_count for r in rows],
         "price": [prices.get(d) for d in dates],
         "index": [float(r.consensus_index) if r.consensus_index is not None else None for r in rows],
     })

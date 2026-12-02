@@ -1,4 +1,6 @@
 -- 品种字典初始化（可按实际品种扩充）
+USE project_8;
+
 INSERT INTO t_variety (code, name, exchange, main_contract) VALUES
   ('RB', '螺纹钢', 'SHFE', 'RB2405'),
   ('I',  '铁矿石', 'DCE',  'I2405'),

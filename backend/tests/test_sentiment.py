@@ -49,4 +49,6 @@ def test_dedupe_threshold_and_unknown():
     assert stat["bear"] == 0
     assert stat["flat"] == 1
     assert stat["institution_count"] == 2
-    assert stat["index"] == 0.0
+    # 去重后：机构0取 0.9 的 BULL，机构1 低置信度被排除，机构2 为 NEUTRAL
+    # (1 - 0) / 2 * 100 = 50.0
+    assert stat["index"] == 50.0

@@ -23,6 +23,25 @@ def latest_date(db: Session, variety_code: str = None):
     return row[0] if row else None
 
 
+def latest_date_on_or_before(db: Session, variety_code: str = None,
+                             on_or_before=None, require_index: bool = False):
+    """不晚于指定日期的最近一个有数据的交易日（非交易日回退）。
+
+    - variety_code 为空：跨品种取最近有数据的一天（排行用）；
+    - require_index=True：只认 consensus_index 不为空的日子（排行用）；
+    - on_or_before 为空：直接取最新一天。
+    """
+    q = db.query(DailySentiment.trade_date)
+    if variety_code:
+        q = q.filter(DailySentiment.variety_code == variety_code)
+    if require_index:
+        q = q.filter(DailySentiment.consensus_index.isnot(None))
+    if on_or_before is not None:
+        q = q.filter(DailySentiment.trade_date <= on_or_before)
+    row = q.order_by(DailySentiment.trade_date.desc()).first()
+    return row[0] if row else None
+
+
 def price_map(db: Session, variety_code: str, start, end):
     rows = (
         db.query(DailyPrice)
