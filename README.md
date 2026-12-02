@@ -83,7 +83,7 @@ cd backend && python -m pytest -q
 `t_report.file_path` 存的是标准化 JSON 文件名（如 `xxx__html.json`），原始 HTML/PDF 位于 `REPORT_DATA_ROOT/YYYYMMDD/`。
 接口 `/api/v1/reports/{id}/source` 会按文件名找出对应原文并以内联方式返回；前端「研报库 → 查看原文」直接使用该地址。
 
-## 最近修改
+## 联调修改
 
 - 修复前端 `/api` 代理误剥前缀导致所有接口 404。
 - 修复看板漏调 `/views`、重复调用 `/ranking` 导致机构观点为空。
