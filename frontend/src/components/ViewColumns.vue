@@ -2,7 +2,7 @@
   <div class="card">
     <div class="card-h">
       <h3>当日机构观点</h3>
-      <span class="hint">共 <b>{{ total }}</b> 家机构 · 点击"查看原文"溯源</span>
+      <span class="hint">共 <b>{{ total }}</b> 家机构</span>
     </div>
     <div class="views">
       <div v-for="col in columns" :key="col.key" class="view-col" :class="[col.key, { dim: isDim(col.key) }]">

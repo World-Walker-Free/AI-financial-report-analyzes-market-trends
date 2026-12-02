@@ -2,7 +2,6 @@
   <div class="card">
     <div class="card-h">
       <h3>历史观点与一致性预期</h3>
-      <span class="hint">近 {{ limit }} 个交易日 · 数据每日 15:10 自动更新</span>
     </div>
     <div class="table-scroll">
       <table class="tbl">

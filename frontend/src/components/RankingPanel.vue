@@ -1,6 +1,6 @@
 <template>
   <div class="card">
-    <div class="card-h"><h3>{{ isBull ? '看多排行 TOP10' : '看空排行 TOP10' }}</h3><span class="hint">按一致性指数</span></div>
+    <div class="card-h"><h3>{{ isBull ? '看多排行 TOP10' : '看空排行 TOP10' }}</h3></div>
     <div ref="chart" class="chart ranking-chart"></div>
     <div v-if="!list.length" class="empty-mask">--</div>
     <div v-if="loading" class="loading-mask">加载中…</div>

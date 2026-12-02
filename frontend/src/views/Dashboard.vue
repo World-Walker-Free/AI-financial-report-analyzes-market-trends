@@ -41,7 +41,7 @@
 
     <section v-else-if="activeNav === 'institutions'" class="sub-page">
       <div class="page-heading">
-        <div><h2>机构观点</h2><p>按当前品种、查询日期和观点方向筛选</p></div>
+        <div><h2>机构观点</h2></div>
         <span>查询日期：{{ date }} · 数据日期：{{ overview.date || '--' }}</span>
       </div>
       <KpiCards :overview="overview" />
@@ -50,7 +50,7 @@
 
     <section v-else-if="activeNav === 'ranking'" class="sub-page">
       <div class="page-heading">
-        <div><h2>品种排行</h2><p>按一致性预期指数展示看多和看空品种</p></div>
+        <div><h2>品种排行</h2></div>
         <span>数据日期：{{ ranking.date || '--' }}</span>
       </div>
       <div class="page-grid two-cols">
@@ -61,10 +61,7 @@
 
     <section v-else-if="activeNav === 'reports'" class="sub-page">
       <div class="page-heading">
-        <div>
-          <h2>研报库</h2>
-          <p>当前品种与日期下，已解析观点对应的原文入口</p>
-        </div>
+        <div><h2>研报库</h2></div>
         <span>查询日期：{{ date || '--' }}</span>
       </div>
 

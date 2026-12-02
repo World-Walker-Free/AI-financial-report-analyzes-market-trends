@@ -6,7 +6,7 @@
         <span><i style="background:#f08c3a"></i>看多</span>
         <span><i style="background:#aab2bd"></i>看平</span>
         <span><i style="background:#2fa96b"></i>看空</span>
-        <span><i style="background:#2f6bff;height:2px;border-radius:1px"></i>一致性预期指数（右轴）</span>
+        <span><i style="background:#2f6bff;height:2px;border-radius:1px"></i>一致性预期指数</span>
       </div>
     </div>
     <div ref="chart" class="chart"></div>
