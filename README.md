@@ -2,6 +2,10 @@
 
 从期货研报中抽取结构化观点，按品种/日期聚合成一致性预期指数，并通过前端看板展示 KPI、当日观点、历史趋势和品种排行。
 
+## 效果展示
+
+![看板页面](docs/images/dashboard.png)
+
 ## 技术栈
 
 - 后端：Python 3.13 + FastAPI + SQLAlchemy 2 + MySQL 8（`pymysql`）

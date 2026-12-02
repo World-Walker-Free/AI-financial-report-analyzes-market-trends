@@ -7,7 +7,6 @@
         <span><i style="background:#2fa96b"></i>看空</span>
         <span><i style="background:#aab2bd"></i>中性</span>
         <span><i style="background:#f08c3a"></i>看多</span>
-        <span style="margin-left:auto">公式：(看多-看空)/总数 × 100</span>
       </div>
     </div>
     <div v-if="isEmpty(value)" class="empty-mask">--</div>
