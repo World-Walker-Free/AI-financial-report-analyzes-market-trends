@@ -1,0 +1,16 @@
+{{SYSTEM_RULES}}
+
+## 研报元数据
+- 机构: {{INSTITUTION}}
+- 日期: {{REPORT_DATE}}
+- 标题: {{TITLE}}
+- 目标品种: {{VARIETY_CODE}}
+
+## 研报正文
+{{TEXT}}
+
+## 输出要求
+仅输出 JSON，结构如下：
+{"opinions":[{"variety_code":"RB","contract_code":null,"horizon":"short","direction":"UNKNOWN","raw_direction":null,"strategy":null,"reason":null,"evidence":"...","source_page":null,"confidence":0.0}]}
+
+若正文没有可提取的品种研究观点，输出 {"opinions":[]}。

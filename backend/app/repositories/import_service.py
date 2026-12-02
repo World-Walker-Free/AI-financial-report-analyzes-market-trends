@@ -1,75 +1,149 @@
-"""报告与观点统一入库（数据模块 → 数据库的契约实现）。
+"""研报与观点入库（契约：后端三人分工 §2）。
 
-约定：
-- 事务边界在本函数内：成功 commit，异常 rollback 后抛出；
-- 文件级去重依据 file_hash（数据库唯一约束 + 应用层预检查）；
-- 同一报告重复提交时，只补充"新增观点"，已存在的 (variety, horizon, direction) 跳过；
-- 置信度 < 0.6 的观点仍入库，但 review_status='pending'；
-- 返回本次实际写入的观点条数（不含跳过）。
+约定接口：
+    import_report(db, report_meta: dict, opinions: list[dict]) -> int
+    - 按 file_hash 关联研报：不存在则创建，已存在则只补新增观点
+    - 完全相同的观点不重复写入，返回本次新写入条数
+    - 置信度 < 阈值的观点仍入库，review_status='pending'
+    - 非法 direction / 未知 variety_code 抛 ValueError 并回滚
 """
-from datetime import date, datetime
-from typing import Iterable, Optional
+from __future__ import annotations
 
-from sqlalchemy.exc import IntegrityError
+from datetime import date, datetime
+from typing import Any, Optional
+
 from sqlalchemy.orm import Session
 
+from ..config import CONFIDENCE_THRESHOLD
 from ..models import Institution, Opinion, Report, Variety
+from ..schemas.opinion import VALID_DIRECTIONS, normalize_opinion_dict
 
-VALID_DIRECTIONS = {"BULL", "BEAR", "NEUTRAL", "UNKNOWN"}
-VALID_HORIZONS = {"intraday", "short", "medium"}
-CONFIDENCE_THRESHOLD = 0.6
+# 品种字典：与 services/variety_dict 对齐
+try:
+    from ..services.variety_dict import VALID_VARIETY_CODES as _KNOWN_CODES
+
+    FALLBACK_VARIETY_CODES = set(_KNOWN_CODES)
+except Exception:  # pragma: no cover
+    FALLBACK_VARIETY_CODES = {
+        "RB", "HC", "I", "J", "JM", "FG", "SA",
+        "CU", "AL", "ZN", "PB", "NI", "SN", "SS", "AU", "AG",
+        "SC", "FU", "BU", "RU", "NR", "EG", "PTA", "MA", "TA",
+        "PP", "L", "V", "UR", "PF",
+        "M", "Y", "P", "C", "CS", "JD", "LH", "A", "B", "RM", "OI",
+        "SR", "CF", "AP", "IF", "IH", "IC", "IM", "T", "TF",
+    }
 
 
-def _parse_date(value) -> Optional[date]:
+def _parse_date(value: Any) -> Optional[date]:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
     if isinstance(value, date):
         return value
-    if not value:
+    text = str(value).strip()
+    if not text:
         return None
-    text = str(value).strip()[:10]
-    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y%m%d"):
-        try:
-            return datetime.strptime(text, fmt).date()
-        except ValueError:
-            continue
-    return None
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        return None
 
 
 def _get_or_create_institution(db: Session, name: str) -> Institution:
+    name = (name or "未知机构").strip()
     inst = db.query(Institution).filter(Institution.name == name).first()
     if inst:
         return inst
-    inst = Institution(name=name, short_name=name[:8])
+    inst = Institution(name=name)
     db.add(inst)
     db.flush()
     return inst
 
 
-def _existing_opinion_keys(db: Session, report_id: int) -> set:
-    rows = db.query(Opinion.variety_code, Opinion.horizon, Opinion.direction).filter(
-        Opinion.report_id == report_id
-    ).all()
-    return {(r[0], r[1], r[2]) for r in rows}
+def _validate_direction(raw: Any) -> str:
+    direction = str(raw or "").strip().upper()
+    if direction not in VALID_DIRECTIONS:
+        raise ValueError(f"非法 direction: {raw!r}")
+    return direction
 
 
-def import_report(db: Session, report_meta: dict, opinions: Iterable[dict]) -> int:
-    """写入一份研报及其观点，返回实际新增的观点条数。
+def _validate_variety(db: Session, raw: Any) -> str:
+    code = str(raw or "").strip().upper()
+    if not code:
+        raise ValueError("缺少 variety_code")
+    codes = {row[0] for row in db.query(Variety.code).all()}
+    if codes:
+        if code not in codes:
+            raise ValueError(f"未知品种代码: {code}")
+    elif code not in FALLBACK_VARIETY_CODES:
+        raise ValueError(f"未知品种代码: {code}")
+    return code
 
-    report_meta 必填：institution、report_date、file_hash
-    可选：report_no、title、file_path
+
+def _opinion_exists(db: Session, report_id: int, data: dict) -> bool:
+    """按业务键判断观点是否已存在，避免重复入库。"""
+
+    q = db.query(Opinion).filter(
+        Opinion.report_id == report_id,
+        Opinion.variety_code == data.get("variety_code"),
+        Opinion.horizon == (data.get("horizon") or "short"),
+        Opinion.direction == data.get("direction"),
+    )
+    evidence = data.get("evidence")
+    if evidence:
+        q = q.filter(Opinion.evidence == evidence)
+    return q.first() is not None
+
+
+def import_report(
+    db: Session,
+    report_meta: dict,
+    opinions: list[dict],
+) -> int:
+    """写入研报与观点，返回本次新写入观点条数。
+
+    report_meta 必含：institution, report_date, file_hash
+    可选：title, report_no, file_path
     """
-    institution = (report_meta.get("institution") or "").strip()
+
+    if not isinstance(report_meta, dict):
+        raise ValueError("report_meta 必须是 dict")
+
+    file_hash = str(report_meta.get("file_hash") or "").strip()
+    if not file_hash:
+        raise ValueError("缺少 file_hash")
+
     report_date = _parse_date(report_meta.get("report_date"))
-    file_hash = (report_meta.get("file_hash") or "").strip()
+    if report_date is None:
+        raise ValueError("缺少合法 report_date")
 
-    if not institution or not report_date or not file_hash:
-        raise ValueError("report_meta 缺少必填字段：institution / report_date / file_hash")
+    # 先校验全部观点，失败则不落库
+    normalized: list[dict] = []
+    for item in opinions or []:
+        if not isinstance(item, dict):
+            continue
+        direction = _validate_direction(item.get("direction"))
+        variety = _validate_variety(db, item.get("variety_code"))
+        data = normalize_opinion_dict({**report_meta, **item})
+        data["direction"] = direction
+        data["variety_code"] = variety
+        data.pop("institution", None)
+        data.pop("report_date", None)
+        data.pop("report_no", None)
+        data.pop("title", None)
+        data.pop("file_path", None)
+        data.pop("file_hash", None)
+        normalized.append(data)
 
-    inserted = 0
     try:
-        inst = _get_or_create_institution(db, institution)
-
-        report = db.query(Report).filter(Report.file_hash == file_hash).first()
-        if report is None:
+        existing = db.query(Report).filter(Report.file_hash == file_hash).first()
+        if existing:
+            report = existing
+        else:
+            inst = _get_or_create_institution(
+                db, str(report_meta.get("institution") or "未知机构")
+            )
             report = Report(
                 institution_id=inst.id,
                 report_date=report_date,
@@ -80,58 +154,37 @@ def import_report(db: Session, report_meta: dict, opinions: Iterable[dict]) -> i
                 parse_status="ok",
             )
             db.add(report)
-            try:
-                db.flush()
-            except IntegrityError:
-                # 并发/重复提交：唯一约束兜底，回退后取已存在记录
-                db.rollback()
-                report = db.query(Report).filter(Report.file_hash == file_hash).one()
-                inst = db.query(Institution).filter(Institution.name == institution).one()
+            db.flush()
 
-        seen = _existing_opinion_keys(db, report.id)
-
-        for item in opinions or []:
-            code = (item.get("variety_code") or "").strip().upper()
-            direction = (item.get("direction") or "").strip().upper()
-            horizon = (item.get("horizon") or "short").strip().lower()
-
-            if not code:
+        written = 0
+        for data in normalized:
+            if _opinion_exists(db, report.id, data):
                 continue
-            if direction not in VALID_DIRECTIONS:
-                raise ValueError(f"非法观点方向：{direction!r}（报告 {report.report_no}）")
-            if horizon not in VALID_HORIZONS:
-                raise ValueError(f"非法观点期限：{horizon!r}（报告 {report.report_no}）")
-            if db.query(Variety.code).filter(Variety.code == code).first() is None:
-                raise ValueError(f"未知品种代码：{code}（报告 {report.report_no}）")
-
-            key = (code, horizon, direction)
-            if key in seen:
-                continue
-
-            raw_conf = item.get("confidence")
-            confidence = float(raw_conf) if raw_conf is not None else None
-            review_status = "auto" if (confidence is None or confidence >= CONFIDENCE_THRESHOLD) else "pending"
-
-            db.add(Opinion(
-                report_id=report.id,
-                variety_code=code,
-                contract_code=item.get("contract_code"),
-                horizon=horizon,
-                direction=direction,
-                raw_direction=item.get("raw_direction"),
-                strategy=item.get("strategy"),
-                reason=item.get("reason"),
-                evidence=item.get("evidence"),
-                source_page=item.get("source_page"),
-                extraction_method=(item.get("extraction_method") or "AI"),
-                confidence=confidence,
-                review_status=review_status,
-            ))
-            seen.add(key)
-            inserted += 1
+            confidence = float(data.get("confidence") or 0)
+            review_status = data.get("review_status") or (
+                "pending" if confidence < CONFIDENCE_THRESHOLD else "auto"
+            )
+            db.add(
+                Opinion(
+                    report_id=report.id,
+                    variety_code=data.get("variety_code"),
+                    contract_code=data.get("contract_code"),
+                    horizon=data.get("horizon") or "short",
+                    direction=data.get("direction"),
+                    raw_direction=data.get("raw_direction"),
+                    strategy=data.get("strategy"),
+                    reason=data.get("reason"),
+                    evidence=data.get("evidence"),
+                    source_page=data.get("source_page"),
+                    extraction_method=data.get("extraction_method") or "AI",
+                    confidence=confidence,
+                    review_status=review_status,
+                )
+            )
+            written += 1
 
         db.commit()
-        return inserted
+        return written
     except Exception:
         db.rollback()
         raise

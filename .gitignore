@@ -19,6 +19,8 @@ data/cleaned/
 data/normalized/
 data/review/
 data/rejected/
+data/views/*.json
+!data/views/.gitkeep
 test_samples/
 delivery/
 *.bak
