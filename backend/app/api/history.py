@@ -25,7 +25,9 @@ def history(
     if end:
         q = q.filter(DailySentiment.trade_date <= date_cls.fromisoformat(end))
     rows = q.order_by(DailySentiment.trade_date.asc()).all()
-    if not start and not end:
+    # 始终只返回最近 limit 个交易日；前端即使传了 end，也不会把整段历史塞进图表
+    # 直接调用函数（单测）时 limit 可能是 FastAPI 的 Query 默认值，这里做兼容
+    if isinstance(limit, int):
         rows = rows[-limit:]
 
     dates = [r.trade_date.isoformat() for r in rows]

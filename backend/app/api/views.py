@@ -67,7 +67,7 @@ def views(
             "horizon": op.horizon,
             "reason": op.reason,
             "evidence": op.evidence,
-            "sourceUrl": rep.file_path or "",
+            "sourceUrl": f"/api/v1/reports/{rep.id}/source" if rep.file_path else "",
             "reportId": rep.report_no or str(rep.id),
         })
 

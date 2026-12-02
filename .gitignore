@@ -24,3 +24,5 @@ data/views/*.json
 test_samples/
 delivery/
 *.bak
+.vscode/
+.workbuddy/

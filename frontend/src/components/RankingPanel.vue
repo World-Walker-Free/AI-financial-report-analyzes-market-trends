@@ -69,7 +69,8 @@ export default {
           itemStyle: { color, borderRadius: 2 },
           label: {
             show: true,
-            position: this.isBull ? 'right' : 'left',
+            // 看空柱从右向左延伸，标签放右侧才不会压住左边的品种名
+            position: 'right',
             color: this.isBull ? '#d9741f' : '#218a55',
             fontSize: 11.5, fontFamily: 'Bahnschrift', fontWeight: 600,
             formatter: p => (p.value > 0 ? '+' : '') + p.value

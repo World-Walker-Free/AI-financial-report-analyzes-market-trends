@@ -1,8 +1,15 @@
-"""环境配置：全部从环境变量读取，本地默认 SQLite。"""
+"""环境配置：从环境变量 / 项目根目录 .env 读取，本地默认 SQLite。"""
 import os
+from pathlib import Path
 
-# 本地开发默认 SQLite（零配置）；上线改成 MySQL，例如：
-# mysql+pymysql://nailong:woshinailong@10.5.106.226:3306/project_8?charset=utf8mb4
+from dotenv import load_dotenv
+
+# 显式加载项目根目录的 .env，避免从 backend/ 启动时找不到文件
+ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(dotenv_path=ROOT_ENV, override=False)
+
+# 本地开发默认 SQLite（零配置）；连接本地 MySQL 时在根目录 .env 中配置，例如：
+# DATABASE_URL=mysql+pymysql://user:password@127.0.0.1:3306/project_8?charset=utf8mb4
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
 
 # 前端联调地址
@@ -25,6 +32,12 @@ ENABLE_AI_FALLBACK = os.getenv("ENABLE_AI_FALLBACK", "1") not in (
     "0", "false", "False",
 )
 PROMPT_MAX_CHARS = int(os.getenv("PROMPT_MAX_CHARS", "6000"))
+
+# 研报原文根目录：默认取仓库同级的 data/，可用 REPORT_DATA_ROOT 覆盖
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+REPORT_DATA_ROOT = os.getenv("REPORT_DATA_ROOT") or str(PROJECT_ROOT.parent / "data")
+if not Path(REPORT_DATA_ROOT).exists():
+    REPORT_DATA_ROOT = str(PROJECT_ROOT / "data")
 
 APP_NAME = "AI 期货研报观点分析"
 API_PREFIX = "/api/v1"
